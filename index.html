@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ToonVault – Watch Free Cartoons</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+  :root{--bg:#0a0a0f;--bg2:#111118;--card:#16161f;--border:#ffffff10;--red:#e50914;--red2:#b8070f;--gold:#f5c518;--text:#f0f0f0;--muted:#7a7a94;--radius:10px;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;overflow-x:hidden;}
+
+  /* NAV */
+  nav{position:fixed;top:0;left:0;right:0;z-index:200;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 48px;background:linear-gradient(to bottom,#000000ee,transparent);backdrop-filter:blur(14px);}
+  .logo{font-family:'Bebas Neue',sans-serif;font-size:2rem;color:var(--red);letter-spacing:3px;}
+  .nav-links{display:flex;gap:26px;list-style:none;}
+  .nav-links a{color:var(--muted);font-size:.88rem;font-weight:500;cursor:pointer;transition:.2s;}
+  .nav-links a:hover,.nav-links a.active{color:#fff;}
+  .search-box{position:relative;}
+  .search-box input{background:#ffffff14;border:1px solid var(--border);border-radius:6px;color:#fff;padding:8px 14px 8px 38px;font-size:.87rem;width:210px;outline:none;transition:.3s;}
+  .search-box input:focus{width:250px;border-color:#ffffff28;}
+  .search-box input::placeholder{color:var(--muted);}
+  .search-box svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--muted);fill:none;stroke-width:2;}
+
+  /* NAV AUTH BUTTONS */
+  .nav-auth{display:flex;gap:10px;align-items:center;}
+  .nav-btn{padding:8px 18px;border-radius:6px;font-size:.84rem;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:.2s;letter-spacing:.3px;}
+  .nav-btn-ghost{background:transparent;border:1px solid #ffffff28;color:#ccc;}
+  .nav-btn-ghost:hover{background:#ffffff12;color:#fff;border-color:#ffffff44;}
+  .nav-btn-red{background:var(--red);border:1px solid var(--red);color:#fff;}
+  .nav-btn-red:hover{background:var(--red2);}
+
+  /* AUTH MODAL OVERLAY */
+  .auth-overlay{position:fixed;inset:0;background:#000000d8;z-index:600;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:.3s;backdrop-filter:blur(12px);}
+  .auth-overlay.on{opacity:1;pointer-events:all;}
+  .auth-modal{background:var(--bg2);border-radius:16px;width:100%;max-width:420px;border:1px solid #ffffff14;transform:scale(.93);transition:.3s;overflow:hidden;padding:36px 36px 32px;}
+  .auth-overlay.on .auth-modal{transform:scale(1);}
+  .auth-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;}
+  .auth-title{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:1px;}
+  .auth-sub{color:var(--muted);font-size:.87rem;margin-top:2px;}
+  .auth-xbtn{background:none;border:none;color:var(--muted);font-size:1.7rem;cursor:pointer;line-height:1;transition:.25s;flex-shrink:0;margin-left:12px;}
+  .auth-xbtn:hover{color:#fff;transform:rotate(90deg);}
+
+  /* FORM */
+  .auth-form{display:flex;flex-direction:column;gap:16px;}
+  .form-field{display:flex;flex-direction:column;gap:6px;}
+  .form-field label{font-size:.8rem;font-weight:600;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;}
+  .form-field input{background:#ffffff0e;border:1px solid #ffffff18;border-radius:8px;color:#fff;padding:11px 14px;font-size:.92rem;outline:none;font-family:'DM Sans',sans-serif;transition:.25s;}
+  .form-field input:focus{border-color:#ffffff38;background:#ffffff14;}
+  .form-field input::placeholder{color:#ffffff30;}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .auth-submit{margin-top:4px;padding:13px;border-radius:8px;font-size:.95rem;font-weight:700;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;background:var(--red);color:#fff;transition:.2s;letter-spacing:.3px;}
+  .auth-submit:hover{background:var(--red2);transform:scale(1.02);}
+  .auth-divider{text-align:center;color:var(--muted);font-size:.82rem;position:relative;margin:4px 0;}
+  .auth-divider::before,.auth-divider::after{content:'';position:absolute;top:50%;width:40%;height:1px;background:#ffffff14;}
+  .auth-divider::before{left:0;} .auth-divider::after{right:0;}
+  .auth-switch{text-align:center;font-size:.86rem;color:var(--muted);margin-top:8px;}
+  .auth-switch span{color:var(--red);cursor:pointer;font-weight:600;transition:.2s;}
+  .auth-switch span:hover{color:#ff4a53;}
+  .auth-terms{font-size:.76rem;color:var(--muted);text-align:center;line-height:1.55;margin-top:-4px;}
+  .auth-terms a{color:#ffffff50;cursor:pointer;}
+  .auth-terms a:hover{color:var(--muted);}
+
+  /* HERO */
+  .hero{position:relative;height:90vh;min-height:520px;display:flex;align-items:flex-end;padding:0 60px 90px;overflow:hidden;}
+  .hero-bg{position:absolute;inset:0;background:#000;}
+  .hero-bg img{width:100%;height:100%;object-fit:cover;opacity:0.45;display:block;}
+  .hero-grad{position:absolute;inset:0;background:linear-gradient(to top,#0a0a0f 10%,transparent 55%),linear-gradient(to right,#0a0a0f 25%,transparent 65%);}
+  .hero-content{position:relative;z-index:2;max-width:580px;}
+  .hero-badge{display:inline-flex;align-items:center;gap:7px;background:var(--red);color:#fff;font-size:.72rem;font-weight:700;padding:5px 14px;border-radius:4px;letter-spacing:2px;text-transform:uppercase;margin-bottom:20px;}
+  .hero-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(3.2rem,8vw,6rem);line-height:.92;margin-bottom:18px;}
+  .hero-meta{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:.88rem;margin-bottom:16px;}
+  .hero-meta .stars{color:var(--gold);font-weight:700;}
+  .hero-desc{font-size:.97rem;line-height:1.7;color:#bbb;margin-bottom:30px;max-width:460px;}
+  .hero-btns{display:flex;gap:14px;}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:13px 28px;border-radius:8px;font-size:.93rem;font-weight:600;cursor:pointer;border:none;transition:.2s;font-family:'DM Sans',sans-serif;}
+  .btn-primary{background:var(--red);color:#fff;}
+  .btn-primary:hover{background:var(--red2);transform:scale(1.04);}
+  .btn-secondary{background:#ffffff1e;color:#fff;border:1px solid #ffffff22;backdrop-filter:blur(4px);}
+  .btn-secondary:hover{background:#ffffff30;}
+
+  /* SECTION */
+  .section{padding:0 48px;margin-bottom:54px;}
+  .sec-head{display:flex;align-items:center;gap:10px;margin-bottom:20px;}
+  .sec-bar{width:4px;height:24px;background:var(--red);border-radius:3px;}
+  .sec-title{font-family:'Bebas Neue',sans-serif;font-size:1.65rem;letter-spacing:1px;}
+
+  /* FILTER TABS */
+  .tabs{display:flex;gap:9px;margin-bottom:22px;flex-wrap:wrap;}
+  .tab{padding:7px 18px;border-radius:20px;font-size:.83rem;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);transition:.2s;font-family:'DM Sans',sans-serif;}
+  .tab:hover,.tab.on{background:var(--red);color:#fff;border-color:var(--red);}
+
+  /* GRID */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:18px;}
+  .card{background:var(--card);border-radius:var(--radius);overflow:hidden;cursor:pointer;border:1px solid var(--border);transition:transform .25s,box-shadow .25s;position:relative;}
+  .card:hover{transform:translateY(-8px) scale(1.025);box-shadow:0 28px 64px #000000a0;}
+  .card:hover .cov{opacity:1;}
+  .poster{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:#111;}
+  .poster-ph{width:100%;aspect-ratio:2/3;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:3.8rem;gap:10px;background:linear-gradient(160deg,#1c1c30,#12121e);}
+  .poster-ph-name{font-size:.74rem;font-weight:600;color:#888;text-align:center;padding:0 10px;}
+  .cov{position:absolute;inset:0;background:#000000b0;display:flex;align-items:center;justify-content:center;opacity:0;transition:.22s;}
+  .play-circle{width:64px;height:64px;background:var(--red);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:#fff;box-shadow:0 0 40px #e5091475;}
+  .card-body{padding:13px 14px 16px;}
+  .card-name{font-size:.92rem;font-weight:700;margin-bottom:5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+  .card-info{font-size:.76rem;color:var(--muted);}
+
+  /* MODAL */
+  .overlay{position:fixed;inset:0;background:#000000d8;z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:.3s;backdrop-filter:blur(12px);}
+  .overlay.on{opacity:1;pointer-events:all;}
+  .modal{background:var(--bg2);border-radius:14px;width:100%;max-width:950px;border:1px solid #ffffff12;transform:scale(.93);transition:.3s;overflow:hidden;max-height:92vh;overflow-y:auto;}
+  .overlay.on .modal{transform:scale(1);}
+  .vwrap{width:100%;aspect-ratio:16/9;background:#000;position:relative;}
+  .vwrap video{width:100%;height:100%;display:block;}
+
+  .verr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#050510;color:var(--muted);text-align:center;padding:30px;gap:14px;}
+  .verr .icon{font-size:3.5rem;}
+  .verr h3{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;color:#ddd;}
+  .verr p{font-size:.88rem;line-height:1.65;max-width:420px;}
+  .verr a{color:var(--red);text-decoration:none;font-weight:600;}
+
+  .mbody{padding:26px 30px 30px;}
+  .mtop{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:12px;}
+  .mtitle{font-family:'Bebas Neue',sans-serif;font-size:2.1rem;line-height:1.05;}
+  .xbtn{background:none;border:none;color:var(--muted);font-size:1.9rem;cursor:pointer;line-height:1;transition:.25s;flex-shrink:0;}
+  .xbtn:hover{color:#fff;transform:rotate(90deg);}
+  .mmeta{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-bottom:14px;}
+  .mtag{background:#ffffff0d;padding:4px 12px;border-radius:5px;font-size:.82rem;color:#ccc;}
+  .freetag{background:#0a2a0a;color:#4caf50;padding:4px 12px;border-radius:5px;font-size:.82rem;font-weight:700;}
+  .mdesc{font-size:.95rem;line-height:1.75;color:#b0b0c8;}
+
+  /* HOW-TO PANEL */
+  .howto{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:38px;margin:0 48px 60px;}
+  .howto-title{font-family:'Bebas Neue',sans-serif;font-size:2rem;color:var(--gold);margin-bottom:6px;}
+  .howto-sub{color:var(--muted);font-size:.92rem;margin-bottom:30px;}
+  .how-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;}
+  .how-card{background:#ffffff06;border:1px solid var(--border);border-radius:10px;padding:22px;}
+  .how-n{font-family:'Bebas Neue',sans-serif;font-size:2.6rem;color:var(--red);line-height:1;margin-bottom:8px;}
+  .how-card h3{font-size:.97rem;font-weight:700;margin-bottom:8px;}
+  .how-card p,.how-card li{font-size:.86rem;color:var(--muted);line-height:1.65;}
+  .how-card ul{padding-left:16px;margin-top:6px;}
+  .how-card li{margin-bottom:4px;}
+  code{background:#ffffff12;padding:2px 7px;border-radius:4px;font-family:monospace;font-size:.82rem;color:var(--gold);}
+  .codeblock{background:#07070f;border:1px solid #ffffff14;border-radius:8px;padding:16px 18px;font-family:monospace;font-size:.8rem;line-height:1.9;overflow-x:auto;margin-top:10px;white-space:pre;color:#a8d8a8;}
+  .ck{color:#e06c75;} .cs{color:#98c379;} .cp{color:#61afef;} .cc{color:#888;}
+
+  footer{text-align:center;padding:36px 20px;color:var(--muted);font-size:.83rem;border-top:1px solid var(--border);}
+
+  @media(max-width:640px){
+    nav{padding:0 16px;}
+    .nav-links{display:none;}
+    .hero{padding:0 18px 55px;}
+    .section,.howto{padding-left:16px;padding-right:16px;}
+    .howto{margin-left:16px;margin-right:16px;}
+    .grid{grid-template-columns:repeat(2,1fr);gap:11px;}
+    .search-box input{width:130px;}
+    .mbody{padding:16px 16px 22px;}
+    .nav-btn span{display:none;}
+    .auth-modal{padding:26px 20px 24px;}
+    .form-row{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">ToonVault</div>
+  <ul class="nav-links">
+    <li><a class="active" onclick="filter('All')">Home</a></li>
+    <li><a onclick="filter('Classic Toons')">Classic Toons</a></li>
+    <li><a onclick="filter('Adventure')">Adventure</a></li>
+    <li><a onclick="filter('Comedy')">Comedy</a></li>
+    <li><a onclick="document.getElementById('howto').scrollIntoView({behavior:'smooth'})">Add Cartoons</a></li>
+  </ul>
+  <div style="display:flex;align-items:center;gap:14px;">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="srch" placeholder="Search cartoons…" oninput="search()"/>
+    </div>
+    <div class="nav-auth">
+      <button class="nav-btn nav-btn-ghost" onclick="openAuth('login')">Log In</button>
+      <button class="nav-btn nav-btn-red" onclick="openAuth('register')">Sign Up</button>
+    </div>
+  </div>
+</nav>
+
+<!-- AUTH MODAL -->
+<div class="auth-overlay" id="authOverlay" onclick="closeAuthOut(event)">
+  <div class="auth-modal">
+
+    <!-- LOGIN PANEL -->
+    <div id="loginPanel">
+      <div class="auth-header">
+        <div>
+          <div class="auth-title">Welcome Back</div>
+          <div class="auth-sub">Log in to your ToonVault account</div>
+        </div>
+        <button class="auth-xbtn" onclick="closeAuth()">✕</button>
+      </div>
+      <div class="auth-form">
+        <div class="form-field">
+          <label>Email Address</label>
+          <input type="email" placeholder="you@example.com"/>
+        </div>
+        <div class="form-field">
+          <label>Password</label>
+          <input type="password" placeholder="Enter your password"/>
+        </div>
+        <button class="auth-submit" onclick="closeAuth()">Log In</button>
+        <div class="auth-divider">or</div>
+        <div class="auth-switch">Don't have an account? <span onclick="switchAuth('register')">Sign up free</span></div>
+      </div>
+    </div>
+
+    <!-- REGISTER PANEL -->
+    <div id="registerPanel" style="display:none;">
+      <div class="auth-header">
+        <div>
+          <div class="auth-title">Join ToonVault</div>
+          <div class="auth-sub">Create your free account — no payments ever</div>
+        </div>
+        <button class="auth-xbtn" onclick="closeAuth()">✕</button>
+      </div>
+      <div class="auth-form">
+        <div class="form-row">
+          <div class="form-field">
+            <label>First Name</label>
+            <input type="text" placeholder="First"/>
+          </div>
+          <div class="form-field">
+            <label>Last Name</label>
+            <input type="text" placeholder="Last"/>
+          </div>
+        </div>
+        <div class="form-field">
+          <label>Email Address</label>
+          <input type="email" placeholder="you@example.com"/>
+        </div>
+        <div class="form-field">
+          <label>Password</label>
+          <input type="password" placeholder="Create a password"/>
+        </div>
+        <div class="form-field">
+          <label>Confirm Password</label>
+          <input type="password" placeholder="Repeat your password"/>
+        </div>
+        <button class="auth-submit" onclick="closeAuth()">Create Account</button>
+        <div class="auth-terms">By signing up you agree to our <a>Terms of Service</a> and <a>Privacy Policy</a></div>
+        <div class="auth-divider">or</div>
+        <div class="auth-switch">Already have an account? <span onclick="switchAuth('login')">Log in</span></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- HERO — Big Buck Bunny -->
+<div class="hero">
+  <div class="hero-bg">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Big_buck_bunny_poster_big.jpg/960px-Big_buck_bunny_poster_big.jpg"/>
+  </div>
+  <div class="hero-grad"></div>
+  <div class="hero-content">
+    <div class="hero-badge">🎬 Now Streaming</div>
+    <div class="hero-title">BIG BUCK<br/>BUNNY</div>
+    <div class="hero-meta">
+      <span class="stars">★ 8.4</span><span>2008</span><span>·</span><span>Animation</span><span>·</span><span>9 min</span>
+    </div>
+    <div class="hero-desc">A lovable rabbit encounters a trio of bullies in his peaceful forest home. Made with 100% open-source tools — free to watch forever.</div>
+    <div class="hero-btns">
+     <button class="btn btn-primary" onclick="openModal(4)">▶&nbsp; Play Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- GRID -->
+<div class="section" id="top" style="margin-top:44px;">
+  <div class="sec-head"><div class="sec-bar"></div><div class="sec-title">All Cartoons — Free to Watch</div></div>
+  <div class="tabs">
+    <button class="tab on" onclick="filter('All')">All</button>
+    <button class="tab" onclick="filter('Classic Toons')">Classic Toons</button>
+    <button class="tab" onclick="filter('Adventure')">Adventure</button>
+    <button class="tab" onclick="filter('Comedy')">Comedy</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p id="empty" style="display:none;text-align:center;padding:50px 0;color:var(--muted);">No cartoons found.</p>
+</div>
+
+<!-- HOW-TO -->
+<div class="howto" id="howto">
+  <div class="howto-title">🎨 Add Your Own Cartoons</div>
+  <div class="howto-sub">Expand ToonVault with your favourite classic or modern cartoons in just a few steps.</div>
+  <div class="how-grid">
+    <div class="how-card">
+      <div class="how-n">01</div>
+      <h3>Find a Free Cartoon Video</h3>
+      <p>Look for public domain cartoons on:</p>
+      <ul>
+        <li><a href="https://archive.org" target="_blank" style="color:var(--red);">archive.org</a> — thousands of classic toons</li>
+        <li>Your own MP4 files hosted online</li>
+        <li>Google Drive with public sharing enabled</li>
+      </ul>
+    </div>
+    <div class="how-card">
+      <div class="how-n">02</div>
+      <h3>Copy a Direct MP4 Link</h3>
+      <p>Right-click a video on archive.org → "Copy link address". It should end in <code>.mp4</code> or be an <code>archive.org/embed/</code> URL.</p>
+    </div>
+    <div class="how-card">
+      <div class="how-n">03</div>
+      <h3>Add It to the Movies Array</h3>
+      <p>In the script section, copy one entry and fill in your cartoon's details:</p>
+      <div class="codeblock"><span class="ck">{</span>
+  <span class="cp">title:</span> <span class="cs">"Popeye the Sailor"</span>,
+  <span class="cp">year:</span> <span class="cs">"1933"</span>,
+  <span class="cp">genre:</span> <span class="cs">"Classic Toons"</span>,
+  <span class="cp">rating:</span> <span class="cs">"8.5"</span>,
+  <span class="cp">duration:</span> <span class="cs">"7 min"</span>,
+  <span class="cp">desc:</span> <span class="cs">"Popeye rescues Olive Oyl!"</span>,
+  <span class="cp">video:</span> <span class="cs">"https://..."</span>,
+  <span class="cp">emoji:</span> <span class="cs">"⚓"</span>
+<span class="ck">}</span></div>
+    </div>
+    <div class="how-card">
+      <div class="how-n">04</div>
+      <h3>Genres You Can Use</h3>
+      <p>To make the filter tabs work, use one of these genre values:</p>
+      <ul>
+        <li><code>Classic Toons</code> — golden age animation</li>
+        <li><code>Adventure</code> — action-packed toons</li>
+        <li><code>Comedy</code> — funny cartoon shorts</li>
+      </ul>
+      <p style="margin-top:8px;">Or update the tab buttons in the HTML to add your own genre!</p>
+    </div>
+  </div>
+</div>
+
+<footer>ToonVault · All cartoons are public domain classics · No subscriptions · No payments · Just cartoons</footer>
+
+<!-- MODAL PLAYER -->
+<div class="overlay" id="overlay" onclick="closeOut(event)">
+  <div class="modal">
+    <div class="vwrap" id="vwrap"></div>
+    <div class="mbody">
+      <div class="mtop">
+        <div class="mtitle" id="mtitle"></div>
+        <button class="xbtn" onclick="closeModal()">✕</button>
+      </div>
+      <div class="mmeta" id="mmeta"></div>
+      <div class="mdesc" id="mdesc"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const movies = [
+  {
+    title: "Bremen Town Musicians",
+    year: "1935", genre: "Classic Toons", rating: "8.2", duration: "8 min",
+    desc: "Four misfit animals — a donkey, dog, cat, and rooster — set off on a musical adventure to the city of Bremen in this charming ComiColor classic.",
+    poster: "https://images.production.capstonepub.com/book_covers/9781663978295.jpg",
+    video: "https://archive.org/download/pdcartooncollection/Brementown%20Musicians%20UB%20Iwerks%20ComiColor.mp4",
+    emoji: "🎵"
+  },
+  {
+    title: "Simple Simon",
+    year: "1935", genre: "Comedy", rating: "7.9", duration: "8 min",
+    desc: "The beloved nursery rhyme comes to life! Simple Simon heads to the fair in this colourful and delightfully silly ComiColor short from Ub Iwerks.",
+    poster: "https://a.ltrbxd.com/resized/film-poster/1/3/3/5/3/1/133531-simple-simon-1935-0-230-0-345-crop.jpg?v=6475501b5a",
+    video: "https://archive.org/download/pdcartooncollection/ComiColor_%20Simple%20Simon.mp4",
+    emoji: "🎠"
+  },
+  {
+    title: "Classic Kids TV Shorts",
+    year: "1960s", genre: "Comedy", rating: "8.0", duration: "30 min",
+    desc: "A handpicked collection of beloved children's television cartoon episodes from the golden era — full of laugh-out-loud gags and wholesome fun for all ages.",
+    poster: "https://yt3.googleusercontent.com/ytc/AIdro_n9Lt5c584QR_gnVjR6tBE1-K0BLSjf60xp-3OB6OcrKic=s900-c-k-c0x00ffffff-no-rj",
+    video: "https://archive.org/download/the-biggest-ever-childrens-tv-collection-volume-30_202201/The%20Biggest%20Ever%20Children%27s%20TV%20Collection%20%28Volume%2030%29.mp4",
+    emoji: "📺"
+  },
+  {
+    title: "Jerky Turkey",
+    year: "1945", genre: "Comedy", rating: "7.6", duration: "8 min",
+    desc: "A hilarious Tex Avery–style Thanksgiving cartoon set at Plymouth Rock, packed with rapid-fire gags, anachronistic jokes, and the frantic comedy that defined the era.",
+    poster: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR73uQR3AsDnTdlDwK-4lKodM-JpRBVMZMVsw&s",
+    video: "https://archive.org/download/pdcartooncollection/Jerky%20Turkey%20Cartoon%201945%20Public%20Domain.mp4",
+    emoji: "🦃"
+  },
+  {
+    title: "Big Buck Bunny",
+    year: "2008", genre: "Adventure", rating: "8.4", duration: "9 min",
+    desc: "A lovable rabbit encounters a trio of bullies in his peaceful forest home. Made with 100% open-source tools — free to watch forever.",
+    poster: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Big_buck_bunny_poster_big.jpg/960px-Big_buck_bunny_poster_big.jpg",
+    video: "https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4",
+    emoji: "🐰"
+  }
+];
+
+let curFilter = 'All', curSearch = '';
+
+function getList() {
+  return movies.filter(m =>
+    (curFilter === 'All' || m.genre === curFilter) &&
+    (m.title.toLowerCase().includes(curSearch) || m.genre.toLowerCase().includes(curSearch))
+  );
+}
+
+function renderGrid() {
+  const g = document.getElementById('grid');
+  const empty = document.getElementById('empty');
+  const list = getList();
+  g.innerHTML = '';
+  empty.style.display = list.length ? 'none' : 'block';
+  list.forEach(m => {
+    const i = movies.indexOf(m);
+    const d = document.createElement('div');
+    d.className = 'card';
+    d.onclick = () => openModal(i);
+    const thumb = m.poster
+      ? `<img class="poster" src="${m.poster}" alt="${m.title}" loading="lazy"
+           onerror="this.outerHTML='<div class=poster-ph>${m.emoji}<div class=poster-ph-name>${m.title}</div></div>'">`
+      : `<div class="poster-ph">${m.emoji}<div class="poster-ph-name">${m.title}</div></div>`;
+    d.innerHTML = `${thumb}
+      <div class="cov"><div class="play-circle">▶</div></div>
+      <div class="card-body">
+        <div class="card-name">${m.title}</div>
+        <div class="card-info">★ ${m.rating} · ${m.year} · ${m.genre}</div>
+      </div>`;
+    g.appendChild(d);
+  });
+}
+
+function filter(g) {
+  curFilter = g;
+  document.querySelectorAll('.tab').forEach(t =>
+    t.classList.toggle('on', t.textContent.trim() === g || (g==='All' && t.textContent.trim()==='All'))
+  );
+  renderGrid();
+}
+
+function search() {
+  curSearch = document.getElementById('srch').value.toLowerCase();
+  curFilter = 'All';
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.textContent.trim()==='All'));
+  renderGrid();
+}
+
+function openModal(i) {
+  const m = movies[i];
+  const vwrap = document.getElementById('vwrap');
+
+  if (m.video.includes('archive.org/embed')) {
+    vwrap.innerHTML = `<iframe src="${m.video}" 
+      width="100%" height="100%" 
+      frameborder="0" 
+      allowfullscreen
+      style="width:100%;height:100%;display:block;">
+    </iframe>`;
+  } else {
+    vwrap.innerHTML = `<video id="vid" controls autoplay preload="auto" style="width:100%;height:100%;display:block;">
+      <source src="${m.video}" type="video/mp4">
+      <source src="${m.video}" type="video/webm">
+    </video>`;
+    const vid = document.getElementById('vid');
+    vid.onerror = () => showVideoError(m);
+    vid.addEventListener('error', () => showVideoError(m));
+  }
+
+  document.getElementById('mtitle').textContent = m.title;
+  document.getElementById('mdesc').textContent = m.desc;
+  document.getElementById('mmeta').innerHTML =
+    `<span class="mtag">★ ${m.rating}</span>
+     <span class="mtag">${m.year}</span>
+     <span class="mtag">${m.genre}</span>
+     <span class="mtag">${m.duration}</span>
+     <span class="freetag">✓ Free</span>`;
+
+  document.getElementById('overlay').classList.add('on');
+  document.body.style.overflow = 'hidden';
+}
+
+function showVideoError(m) {
+  document.getElementById('vwrap').innerHTML = `
+    <div class="verr">
+      <div class="icon">⚠️</div>
+      <h3>Cartoon Couldn't Load</h3>
+      <p>The video file for <strong>${m.title}</strong> couldn't be played in your browser.<br/>
+      This usually happens because the video server is blocking the request.<br/><br/>
+      <strong>To fix this:</strong> replace the <code>video</code> URL in the cartoons array with a direct MP4 link from
+      <a href="https://archive.org/upload" target="_blank">archive.org</a> or
+      <a href="https://drive.google.com" target="_blank">Google Drive</a>.</p>
+    </div>`;
+}
+
+function closeModal() {
+  document.getElementById('overlay').classList.remove('on');
+  document.body.style.overflow = '';
+  document.getElementById('vwrap').innerHTML = '';
+}
+
+function closeOut(e) {
+  if (e.target === document.getElementById('overlay')) closeModal();
+}
+
+/* AUTH */
+function openAuth(mode) {
+  document.getElementById('loginPanel').style.display = mode === 'login' ? 'block' : 'none';
+  document.getElementById('registerPanel').style.display = mode === 'register' ? 'block' : 'none';
+  document.getElementById('authOverlay').classList.add('on');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeAuth() {
+  document.getElementById('authOverlay').classList.remove('on');
+  document.body.style.overflow = '';
+}
+
+function switchAuth(mode) {
+  document.getElementById('loginPanel').style.display = mode === 'login' ? 'block' : 'none';
+  document.getElementById('registerPanel').style.display = mode === 'register' ? 'block' : 'none';
+}
+
+function closeAuthOut(e) {
+  if (e.target === document.getElementById('authOverlay')) closeAuth();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeModal(); closeAuth(); }
+});
+
+renderGrid();
+</script>
+</body>
+</html>
